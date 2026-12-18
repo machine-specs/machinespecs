@@ -27,4 +27,4 @@ You are operating on **MachineSpecs.in** (`machinespecs.in`), an industrial mach
 - Never alter `quote_requests`, `monetization_events`, or `agent_budget_ledger` rows destructively.
 
 ## 5. Auto-Deploy Gate
-- Never run `wrangler deploy` unless `bunx tsc --noEmit`, `bun run build:cf`, and asset verification (`scripts/verify-live.ts` or R2 parity check) pass cleanly.
+- Never run `opennextjs-cloudflare deploy` / `wrangler deploy` unless `bunx tsc --noEmit`, `bun run build:cf`, and asset verification (`scripts/verify-live.ts` or R2 parity check) pass cleanly.

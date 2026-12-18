@@ -20,7 +20,7 @@
     "d1:seed:local": "wrangler d1 execute machinespecs-d1 --local --file=migrations/0002_seed_data.sql",
     "d1:seed:remote": "wrangler d1 execute machinespecs-d1 --remote --file=migrations/0002_seed_data.sql",
     "build:cf": "opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion",
-    "deploy": "opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion && wrangler deploy"
+    "deploy": "opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion && bunx opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.17",

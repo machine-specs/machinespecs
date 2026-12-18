@@ -11,6 +11,12 @@ export async function POST(req: Request) {
     const { password } = body;
 
     const expected = getExpectedAdminPassword();
+    if (!expected) {
+      return NextResponse.json(
+        { success: false, error: "ADMIN_PASSWORD is not configured on this environment." },
+        { status: 503 }
+      );
+    }
 
     if (!password || password !== expected) {
       return NextResponse.json(

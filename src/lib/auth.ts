@@ -1,8 +1,9 @@
 export const ADMIN_COOKIE_NAME = "ms_admin_session";
 const SESSION_SALT = "ms_admin_salt_77a94b3c";
 
-export function getExpectedAdminPassword(): string {
-  return process.env.ADMIN_PASSWORD || "Admin@MachineSpecs2026";
+export function getExpectedAdminPassword(): string | null {
+  const pwd = process.env.ADMIN_PASSWORD?.trim();
+  return pwd ? pwd : null;
 }
 
 /**
@@ -22,7 +23,9 @@ export async function computeSessionToken(password: string): Promise<string> {
  */
 export async function isValidSessionToken(token: string | undefined | null): Promise<boolean> {
   if (!token) return false;
-  const expectedToken = await computeSessionToken(getExpectedAdminPassword());
+  const expectedPassword = getExpectedAdminPassword();
+  if (!expectedPassword) return false;
+  const expectedToken = await computeSessionToken(expectedPassword);
   return token === expectedToken;
 }
 
@@ -35,6 +38,7 @@ export async function isValidSessionToken(token: string | undefined | null): Pro
  */
 export async function verifyAdminRequest(req: Request): Promise<boolean> {
   const expectedPassword = getExpectedAdminPassword();
+  if (!expectedPassword) return false;
   const expectedToken = await computeSessionToken(expectedPassword);
 
   // 1. Check custom password header

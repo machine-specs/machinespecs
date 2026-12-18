@@ -45,6 +45,6 @@
   "vars": {
     "SITE_URL": "https://machinespecs.in",
     "R2_PUBLIC_URL": "https://media.machinespecs.in",
-    "ENVIRONMENT": "production",
+    "ENVIRONMENT": "production"
   }
 }

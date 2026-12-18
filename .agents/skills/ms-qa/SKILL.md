@@ -27,6 +27,6 @@ Run these checks in order; **stop and report** if any fail:
    - `bun scripts/test-sitemap-data.ts`
    - `bun scripts/verify-live.ts` (if brochures were added/modified; confirm R2 URLs return `200 application/pdf`).
 5. **Auto-Deploy (Only After Steps 1–4 Pass)**
-   - Apply pending remote D1 migrations if any new SQL files were added: `npx wrangler d1 migrations apply machinespecs-d1 --remote`
-   - Deploy Worker + assets: `npx wrangler deploy`
+   - Apply pending remote D1 migrations if any new SQL files were added: `bunx wrangler d1 migrations apply machinespecs-d1 --remote`
+   - Deploy Worker + assets: `bunx opennextjs-cloudflare deploy`
    - Smoke-test `https://machinespecs.in` and `https://machinespecs.in/sitemap.xml` return HTTP 200.
