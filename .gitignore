@@ -1,0 +1,10 @@
+node_modules/
+.next/
+.open-next/
+.wrangler/
+.bun_tmp/
+.env
+.env.*
+data/machinespecs-d1.sqlite*
+tsconfig.tsbuildinfo
+server_err.log

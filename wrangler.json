@@ -1,0 +1,50 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "machinespecs",
+  "account_id": "58bba0748848c13a7874ed6d3f4a9588",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2024-09-23",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "routes": [
+    {
+      "pattern": "admin.machinespecs.in/*",
+      "zone_name": "machinespecs.in"
+    },
+    {
+      "pattern": "media.machinespecs.in/*",
+      "zone_name": "machinespecs.in"
+    },
+    {
+      "pattern": "machinespecs.in/*",
+      "zone_name": "machinespecs.in"
+    },
+    {
+      "pattern": "www.machinespecs.in/*",
+      "zone_name": "machinespecs.in"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "machinespecs-d1",
+      "database_id": "5920a4fd-8d62-48f6-91e6-4651f3e7401b",
+      "migrations_table": "d1_migrations",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "STORAGE",
+      "bucket_name": "machinespecs-r2"
+    }
+  ],
+  "vars": {
+    "SITE_URL": "https://machinespecs.in",
+    "R2_PUBLIC_URL": "https://media.machinespecs.in",
+    "ENVIRONMENT": "production",
+  }
+}

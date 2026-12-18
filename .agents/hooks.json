@@ -1,0 +1,16 @@
+{
+  "machinespecs-safety-gate": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bun hooks/safety-gate.ts",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

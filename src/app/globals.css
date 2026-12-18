@@ -1,0 +1,85 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #ffffff;
+  --foreground: #111111;
+  --panel-bg: #f8f8f9;
+  --border-color: #d4d4d8;
+  --hover-ruler: #edf2f7;
+}
+
+html {
+  font-size: 15px;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+  font-size: 1rem; /* 15px base body */
+  line-height: 1.55;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* McMaster-Carr Style Spec Table - Readable & Dense */
+.industrial-table {
+  @apply w-full text-left text-sm border-collapse;
+}
+
+.industrial-table th {
+  @apply bg-neutral-900 text-white font-bold px-3.5 py-2.5 text-xs uppercase tracking-wider border border-neutral-800 whitespace-nowrap;
+}
+
+.industrial-table td {
+  @apply px-3.5 py-2.5 border border-neutral-200 text-neutral-900 text-sm;
+}
+
+.industrial-table tbody tr:nth-child(even) {
+  @apply bg-neutral-50/70;
+}
+
+/* McMaster Reading Ruler row highlight */
+.industrial-table tbody tr:hover {
+  background-color: var(--hover-ruler) !important;
+}
+
+/* Clean URL links with underline */
+.spec-link {
+  @apply text-neutral-900 underline underline-offset-2 decoration-neutral-300 hover:decoration-neutral-900 hover:text-black transition-colors;
+}
+
+/* High contrast technical borders */
+.mcmaster-box {
+  @apply bg-white border border-neutral-300;
+}
+
+/* Form input styling */
+.mcmaster-input {
+  @apply text-sm bg-white border border-neutral-300 px-3 py-2 text-neutral-900 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900;
+}
+
+/* Primary and secondary button primitives */
+.btn-mcmaster-primary {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2 bg-neutral-900 text-white text-xs font-bold uppercase tracking-wider hover:bg-black active:bg-neutral-800 border border-neutral-900 transition-colors;
+}
+
+.btn-mcmaster-secondary {
+  @apply inline-flex items-center justify-center gap-2 px-4 py-2 bg-white text-neutral-900 text-xs font-bold hover:bg-neutral-100 active:bg-neutral-200 border border-neutral-300 transition-colors;
+}
+
+/* Print optimizations for spec sheets */
+@media print {
+  header, footer, .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+    color: black;
+  }
+  .print-break-inside-avoid {
+    break-inside: avoid;
+  }
+}

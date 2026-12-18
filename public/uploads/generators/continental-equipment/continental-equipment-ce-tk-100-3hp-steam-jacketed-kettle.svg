@@ -1,0 +1,238 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="foodBgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#080e1a"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+
+    <!-- Blueprint Grid -->
+    <pattern id="foodGrid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#172554" stroke-width="0.7" opacity="0.5"/>
+    </pattern>
+
+    <!-- Stainless Steel 304/316 Mirror Polish Gradient -->
+    <linearGradient id="ssGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#94a3b8"/>
+      <stop offset="25%" stop-color="#f1f5f9"/>
+      <stop offset="50%" stop-color="#e2e8f0"/>
+      <stop offset="75%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#64748b"/>
+    </linearGradient>
+
+    <!-- Stainless Steel Dark Shading -->
+    <linearGradient id="ssDarkGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#e2e8f0"/>
+      <stop offset="70%" stop-color="#94a3b8"/>
+      <stop offset="100%" stop-color="#475569"/>
+    </linearGradient>
+
+    <!-- Brand Primary Chassis -->
+    <linearGradient id="foodChassisGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0f766e"/>
+      <stop offset="100%" stop-color="#115e59"/>
+    </linearGradient>
+
+    <!-- Motor & Drive Housing -->
+    <linearGradient id="motorGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1e293b"/>
+      <stop offset="50%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+
+    <!-- Cast Iron Base -->
+    <linearGradient id="foodBaseGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#334155"/>
+      <stop offset="100%" stop-color="#090d16"/>
+    </linearGradient>
+
+    <!-- Sanitary Gold Trim -->
+    <linearGradient id="goldTrim" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ca8a04"/>
+      <stop offset="50%" stop-color="#fef08a"/>
+      <stop offset="100%" stop-color="#a16207"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background Canvas -->
+  <rect width="800" height="500" fill="url(#foodBgGrad)"/>
+  <rect width="800" height="500" fill="url(#foodGrid)"/>
+
+  <!-- Technical Crosshair Targets -->
+  <g stroke="#1e3a8a" stroke-width="0.8" opacity="0.6">
+    <line x1="40" y1="250" x2="760" y2="250" stroke-dasharray="6,4"/>
+    <line x1="400" y1="40" x2="400" y2="460" stroke-dasharray="6,4"/>
+    <circle cx="400" cy="250" r="180" fill="none" stroke-dasharray="3,6"/>
+  </g>
+
+  <!-- ================= MAIN EQUIPMENT BLUEPRINT ASSEMBLY ================= -->
+  <!-- 1. Heavy Anti-Vibration Base Feet -->
+  <g transform="translate(180, 420)">
+    <rect x="0" y="0" width="80" height="22" rx="4" fill="url(#foodBaseGrad)" stroke="#475569" stroke-width="1.5"/>
+    <rect x="15" y="22" width="50" height="10" rx="3" fill="#090d16" stroke="#334155"/>
+    
+    <rect x="360" y="0" width="80" height="22" rx="4" fill="url(#foodBaseGrad)" stroke="#475569" stroke-width="1.5"/>
+    <rect x="375" y="22" width="50" height="10" rx="3" fill="#090d16" stroke="#334155"/>
+    
+    <!-- Heavy Tie-beam -->
+    <rect x="60" y="6" width="320" height="12" fill="#1e293b" stroke="#334155"/>
+  </g>
+
+  <!-- 2. Main Structural Support Pillars / Frame -->
+  <g transform="translate(200, 200)">
+    <!-- Left Stanchion Column -->
+    <path d="M 0 220 L 40 40 L 90 40 L 70 220 Z" fill="url(#foodChassisGrad)" stroke="#334155" stroke-width="2"/>
+    <!-- Right Stanchion Column -->
+    <path d="M 330 220 L 350 40 L 400 40 L 400 220 Z" fill="url(#foodChassisGrad)" stroke="#334155" stroke-width="2"/>
+    <!-- Stanchion Center Cross Bracing -->
+    <rect x="40" y="160" width="310" height="16" fill="#1e293b" stroke="#334155"/>
+  </g>
+
+  <!-- 3. Primary Food Processing Vessel / Bowl / Chamber -->
+  <g transform="translate(260, 160)">
+    <!-- Hemispherical / Cylindrical Stainless Steel Vessel -->
+    <path d="M 10 30 Q 10 200 140 215 Q 270 200 270 30 Z" fill="url(#ssGrad)" stroke="#64748b" stroke-width="2.5"/>
+    
+    <!-- Outer Thermal Steam / Air Jacket Rim -->
+    <path d="M 0 30 L 280 30 L 280 50 L 0 50 Z" fill="url(#goldTrim)" stroke="#78350f" stroke-width="1"/>
+    
+    <!-- Interior Depth Shadow -->
+    <ellipse cx="140" cy="30" rx="130" ry="24" fill="url(#ssDarkGrad)" stroke="#94a3b8" stroke-width="1.5"/>
+    <ellipse cx="140" cy="30" rx="110" ry="18" fill="#1e293b" stroke="#334155"/>
+
+    <!-- Agitator / Rotor Planetary Shaft & Mixing Tool -->
+    <g transform="translate(140, 10)">
+      <rect x="-8" y="0" width="16" height="130" fill="url(#ssGrad)" stroke="#475569"/>
+      
+      <!-- Agitator Blades / Spiral Mixing Tool -->
+      <path d="M -8 110 Q -60 130 -40 160 Q 0 175 40 160 Q 60 130 8 110 Z" fill="none" stroke="url(#ssGrad)" stroke-width="12" stroke-linecap="round"/>
+      <circle cx="0" cy="165" r="9" fill="url(#ssGrad)" stroke="#334155"/>
+    </g>
+
+    <!-- Sanitary Pouring Spout / Product Discharge Chute -->
+    <path d="M 115 205 L 165 205 L 155 240 L 125 240 Z" fill="url(#ssGrad)" stroke="#475569" stroke-width="1.5"/>
+    <!-- Triclover Sanitary Butterfly Valve Clamping Ring -->
+    <rect x="110" y="222" width="60" height="6" rx="2" fill="url(#goldTrim)"/>
+    
+    <!-- Front Polished Branding Plate -->
+    <rect x="75" y="85" width="130" height="34" rx="4" fill="#0f172a" stroke="#0f766e" stroke-width="1.5"/>
+    <text x="140" y="102" font-family="system-ui, sans-serif" font-size="11" font-weight="900" fill="#f8fafc" text-anchor="middle" letter-spacing="1">
+      CONTINENTAL EQUIPMENT
+    </text>
+    <text x="140" y="114" font-family="monospace" font-size="8" font-weight="bold" fill="#f59e0b" text-anchor="middle">
+      SS 304/316 SANITARY FOOD GRADE
+    </text>
+  </g>
+
+  <!-- 4. Top Heavy Duty Motor & Planetary Reduction Gearbox -->
+  <g transform="translate(340, 75)">
+    <!-- Heavy Gearbox Cast Housing -->
+    <rect x="0" y="20" width="120" height="70" rx="6" fill="url(#foodChassisGrad)" stroke="#334155" stroke-width="2"/>
+    
+    <!-- High Efficiency Electric Motor with Cooling Fins -->
+    <g transform="translate(15, -45)">
+      <rect x="0" y="0" width="90" height="65" rx="5" fill="url(#motorGrad)" stroke="#475569" stroke-width="1.5"/>
+      <!-- Motor Fin Lines -->
+      <line x1="15" y1="5" x2="15" y2="60" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="30" y1="5" x2="30" y2="60" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="45" y1="5" x2="45" y2="60" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="60" y1="5" x2="60" y2="60" stroke="#64748b" stroke-width="1.5"/>
+      <line x1="75" y1="5" x2="75" y2="60" stroke="#64748b" stroke-width="1.5"/>
+      <!-- Motor Terminal Box -->
+      <rect x="65" y="15" width="30" height="25" rx="2" fill="#0f172a" stroke="#334155"/>
+      <!-- Motor Rating Pill -->
+      <rect x="18" y="22" width="55" height="18" rx="3" fill="#0f172a" stroke="#f59e0b"/>
+      <text x="45" y="34" font-family="monospace" font-size="9" font-weight="black" fill="#f8fafc" text-anchor="middle">
+        3 HP
+      </text>
+    </g>
+
+    <!-- Stainless Lifting Eye Bolts -->
+    <circle cx="15" cy="12" r="7" fill="none" stroke="url(#ssGrad)" stroke-width="2.5"/>
+    <circle cx="105" cy="12" r="7" fill="none" stroke="url(#ssGrad)" stroke-width="2.5"/>
+  </g>
+
+  <!-- 5. Top Infeed Safety Hopper / Splash Guard -->
+  <g transform="translate(245, 125)">
+    <!-- Hopper Funnel -->
+    <polygon points="15,0 70,0 55,45 30,45" fill="url(#ssGrad)" stroke="#475569" stroke-width="1.5"/>
+    <!-- Protective Safety Wire Grate -->
+    <line x1="25" y1="5" x2="60" y2="5" stroke="#334155" stroke-width="1.5"/>
+    <line x1="28" y1="15" x2="57" y2="15" stroke="#334155" stroke-width="1.5"/>
+    <line x1="32" y1="25" x2="53" y2="25" stroke="#334155" stroke-width="1.5"/>
+  </g>
+
+  <!-- 6. Side Sanitary Operator Control Console (IP65 Washdown) -->
+  <g transform="translate(565, 210)">
+    <!-- Console Housing -->
+    <rect x="0" y="0" width="130" height="175" rx="6" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+    <rect x="6" y="6" width="118" height="30" rx="3" fill="#1e293b"/>
+    <text x="65" y="24" font-family="monospace" font-size="10" font-weight="black" fill="#38bdf8" text-anchor="middle">
+      CONTROL STATION
+    </text>
+
+    <!-- Digital Speed & Process Display -->
+    <rect x="12" y="44" width="106" height="32" rx="3" fill="#020617" stroke="#1e3a8a"/>
+    <text x="20" y="62" font-family="monospace" font-size="13" font-weight="bold" fill="#22c55e">
+      RUN: 1440
+    </text>
+    <text x="95" y="64" font-family="monospace" font-size="9" fill="#94a3b8">
+      RPM
+    </text>
+
+    <!-- Pilot Indicators & Toggle Switches -->
+    <circle cx="28" cy="95" r="7" fill="#22c55e" stroke="#15803d" stroke-width="1.5"/>
+    <text x="42" y="99" font-family="monospace" font-size="9" fill="#cbd5e1">MAINS</text>
+    
+    <circle cx="28" cy="115" r="7" fill="#38bdf8" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="42" y="119" font-family="monospace" font-size="9" fill="#cbd5e1">INTERLOCK</text>
+
+    <!-- Big Red Mushroom Emergency Stop -->
+    <g transform="translate(65, 145)">
+      <circle cx="0" cy="0" r="14" fill="#dc2626" stroke="#991b1b" stroke-width="2"/>
+      <circle cx="0" cy="0" r="18" fill="none" stroke="#fef08a" stroke-width="2" stroke-dasharray="3,3"/>
+      <text x="0" y="4" font-family="system-ui, sans-serif" font-size="7" font-weight="black" fill="#ffffff" text-anchor="middle">
+        STOP
+      </text>
+    </g>
+  </g>
+
+  <!-- 7. Technical Dimension Measurement Lines -->
+  <!-- Length mm -->
+  <g stroke="#64748b" stroke-width="1" opacity="0.75">
+    <line x1="180" y1="465" x2="620" y2="465"/>
+    <line x1="180" y1="455" x2="180" y2="475"/>
+    <line x1="620" y1="455" x2="620" y2="475"/>
+    <text x="400" y="480" font-family="monospace" font-size="10" font-weight="bold" fill="#94a3b8" text-anchor="middle">
+      LENGTH: 1100 mm
+    </text>
+  </g>
+
+  <!-- Height mm -->
+  <g stroke="#64748b" stroke-width="1" opacity="0.75">
+    <line x1="140" y1="30" x2="140" y2="445"/>
+    <line x1="130" y1="30" x2="150" y2="30"/>
+    <line x1="130" y1="445" x2="150" y2="445"/>
+    <text x="120" y="240" font-family="monospace" font-size="10" font-weight="bold" fill="#94a3b8" text-anchor="middle" transform="rotate(-90 120 240)">
+      HEIGHT: 1150 mm
+    </text>
+  </g>
+
+  <!-- ================= TOP HEADER INFORMATION ================= -->
+  <g transform="translate(35, 35)">
+    <text x="0" y="0" font-family="monospace" font-size="11" font-weight="bold" fill="#94a3b8" letter-spacing="1">
+      COMMERCIAL FOOD PROCESSING • ENGINEERING SCHEMATIC
+    </text>
+    <text x="0" y="16" font-family="monospace" font-size="10" fill="#64748b">
+      CE-TK-100 • Continental Heavy Tilting Steam Kettle Series • FOOTPRINT: 1100 x 950 mm
+    </text>
+  </g>
+
+  <g transform="translate(765, 35)" text-anchor="end">
+    <text x="0" y="0" font-family="system-ui, sans-serif" font-size="10" font-weight="bold" fill="#22c55e">
+      MACHINESPECS.IN VERIFIED
+    </text>
+    <text x="0" y="14" font-family="system-ui, sans-serif" font-size="9" fill="#64748b">
+      FSSAI / ISO 22000 Food Grade
+    </text>
+  </g>
+</svg>

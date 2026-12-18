@@ -1,0 +1,93 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id              String           @id @default(cuid())
+  name            String
+  slug            String           @unique
+  iconName        String           @default("Zap")
+  description     String
+  specSchemaJson  String           @default("{}") // Schema defining display labels, units, and grouping for technical parameters
+  isActive        Boolean          @default(true)
+  models          EquipmentModel[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model Brand {
+  id           String           @id @default(cuid())
+  name         String
+  slug         String           @unique
+  country      String           @default("India")
+  description  String
+  serviceNotes String?
+  models       EquipmentModel[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model EquipmentModel {
+  id                 String         @id @default(cuid())
+  categoryId         String
+  category           Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  brandId            String
+  brand              Brand          @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  modelCode          String
+  slug               String         @unique
+  seriesName         String
+  productionStatus   String         @default("Active") // "Active" | "Discontinued"
+  complianceStandard String         // "CPCB IV+", "CPCB II", "BEE 5-Star"
+  primaryRatingValue Float          // e.g., 62.5
+  primaryRatingUnit  String         @default("kVA") // e.g., "kVA", "CFM", "HP"
+  phaseOrPowerType   String         @default("3-Phase") // "3-Phase", "1-Phase"
+  lengthMm           Int
+  widthMm            Int
+  heightMm           Int
+  dryWeightKg        Int
+  noiseLevelDba      Float
+  specsJson          String         @default("{}") // Structured domain specs
+  consumables        Consumable[]
+  quoteRequests      QuoteRequest[]
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+
+  @@index([categoryId])
+  @@index([brandId])
+  @@index([primaryRatingValue])
+  @@index([complianceStandard])
+}
+
+model Consumable {
+  id                    String         @id @default(cuid())
+  equipmentModelId      String
+  equipmentModel        EquipmentModel @relation(fields: [equipmentModelId], references: [id], onDelete: Cascade)
+  partType              String         // "Fuel Filter", "Lube Oil Filter", "Air Filter", "Fan Belt", "Battery", etc.
+  oemPartNumber         String
+  aftermarketEquivalents String        // Comma-separated or structured aftermarket cross-reference string
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  @@index([equipmentModelId])
+}
+
+model QuoteRequest {
+  id               String          @id @default(cuid())
+  equipmentModelId String?
+  equipmentModel   EquipmentModel? @relation(fields: [equipmentModelId], references: [id], onDelete: SetNull)
+  customerName     String
+  companyName      String?
+  phone            String
+  email            String
+  city             String
+  requestType      String          @default("Quote") // "Quote" | "Spare Parts" | "Sizing Consultation"
+  notes            String?
+  createdAt        DateTime        @default(now())
+
+  @@index([equipmentModelId])
+}

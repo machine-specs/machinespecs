@@ -1,0 +1,38 @@
+# MachineSpecs.in
+
+> MachineSpecs.in is an engineering-grade technical specification directory and comparison platform for industrial machinery, diesel generators, and commercial utility equipment in India.
+
+## Core Capabilities
+- **Verified Datasheets**: Engine specifications, aspiration, displacement (cc), bore x stroke, cooling architecture, and alternator configurations for active Indian machinery.
+- **Specific Fuel Consumption (SFC)**: Benchmark fuel consumption curves (L/hr) at 50%, 75%, and 100% prime loading for CPCB IV+ and CPCB II diesel gensets.
+- **CPCB Emission Norms**: Full coverage of Indian Central Pollution Control Board standards (CPCB IV+ common rail CRDi systems vs legacy CPCB II).
+- **Physical Installation Clearances**: Heavy-duty acoustic canopy dimensions (L x W x H in mm), minimum foundation clearances, and dry weights (kg).
+- **Consumables & Maintenance**: OEM filter cross-references (Fleetguard, Donaldson, KOEL Care, Cummins genuine parts), lube oil capacity, and drain intervals.
+
+## Covered Manufacturers & Brands
+- **Diesel Generators**: Kirloskar Oil Engines (KOEL), Cummins India, Mahindra Powerol, Ashok Leyland, TMTL (Eicher Engines), Baudouin India.
+- **Industrial Air Compressors**: ELGi Equipments, Atlas Copco India, Ingersoll Rand India.
+- **Agricultural Machinery**: Mahindra Tractors, Swaraj Tractors, John Deere India.
+
+## Primary Index Endpoints
+- [Directory Home](https://machinespecs.in): Comprehensive catalog of machinery categories and quick capacity filters.
+- [Diesel Generators Catalog](https://machinespecs.in/diesel-generators): Full specification matrix of Indian diesel generators.
+- [kVA Sizing Calculator](https://machinespecs.in/tools/kva-sizing-calculator): Industrial electric load and inrush sizing utility.
+
+## Popular Rating Tiers (India)
+- [15 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/15-kva): Retail, clinics, telecom nodes (~3.6 - 4.1 L/hr at 75% load).
+- [25 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/25-kva): Petrol pumps, mini cold storage, commercial workshops.
+- [40 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/40-kva): Plastic processing, CNC machining centers.
+- [62.5 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/62-5-kva): Standard industrial plants, flour mills (~11.5 - 12.2 L/hr at 75% load).
+- [82.5 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/82-5-kva): Mid-scale industrial manufacturing (~14.5 - 15.0 L/hr at 75% load).
+- [125 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/125-kva): Hospitals, continuous manufacturing, large commercial facilities (~21.5 - 22.5 L/hr at 75% load).
+- [250 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/250-kva): Heavy processing, foundries, commercial high-rises.
+- [500 kVA Diesel Generators](https://machinespecs.in/diesel-generators/rating/500-kva): Infrastructure projects, continuous heavy duty prime power.
+
+## Manufacturer Lineups
+- [Kirloskar KOEL DG Sets](https://machinespecs.in/diesel-generators/kirloskar-koel): KOEL iGreen 2.0 and KOEL Green lineups with KOEL Care network.
+- [Cummins India DG Sets](https://machinespecs.in/diesel-generators/cummins-india): Heavy-duty CRDi prime power systems with Cummins Service Dealerships.
+- [Mahindra Powerol DG Sets](https://machinespecs.in/diesel-generators/mahindra-powerol): Compact, high-fuel-economy CPCB IV+ gensets.
+- [Ashok Leyland DG Sets](https://machinespecs.in/diesel-generators/ashok-leyland): Heavy commercial engine-derived industrial power sets.
+- [TMTL Eicher DG Sets](https://machinespecs.in/diesel-generators/tmtl-eicher): Air-cooled and water-cooled robust silent generators.
+- [Baudouin India DG Sets](https://machinespecs.in/diesel-generators/baudouin-india): High-density heavy prime and standby generators.
