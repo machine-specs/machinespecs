@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { verifyAdminRequest } from "@/lib/auth";
 import { runCatalogHealthAudit, getAutonomousOverview } from "@/lib/db/autonomous";
+import { sendDailyAlertEmail } from "@/lib/email/resend";
 
 export const dynamic = "force-dynamic";
 
@@ -19,15 +20,38 @@ export async function POST(req: Request) {
   }
 
   try {
+    const { searchParams } = new URL(req.url);
+    const forceEmail = searchParams.get("forceEmail") === "1";
+
     const audit = await runCatalogHealthAudit();
     const overview = await getAutonomousOverview();
+    const pendingTasksCount = overview.tasks.filter(
+      (t: any) => t.status === "pending"
+    ).length;
+
+    let emailResult: { sent: boolean; id?: string; error?: string } = { sent: false };
+    if (
+      forceEmail ||
+      overview.budget.upgradeReady ||
+      audit.queuedTasks > 0 ||
+      pendingTasksCount > 0
+    ) {
+      emailResult = await sendDailyAlertEmail({
+        audit,
+        pendingTasksCount,
+        totalRevenueInr: overview.budget.totalRevenueInr,
+        availableBudgetInr: overview.budget.availableBudgetInr,
+        upgradeReady: overview.budget.upgradeReady,
+      });
+    }
 
     return NextResponse.json({
       success: true,
       audit,
-      pendingTasksCount: overview.tasks.filter((t: any) => t.status === "pending").length,
+      pendingTasksCount,
       availableBudgetInr: overview.budget.availableBudgetInr,
       upgradeReady: overview.budget.upgradeReady,
+      emailResult,
     });
   } catch (err: any) {
     console.error("Daily cron audit failed:", err);

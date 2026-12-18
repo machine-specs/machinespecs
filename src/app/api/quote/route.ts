@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createQuoteRequest } from "@/lib/db/quotes";
 import { dispatchLeadForQuote } from "@/lib/db/autonomous";
+import { sendLeadNotificationEmail } from "@/lib/email/resend";
 
 export async function POST(req: Request) {
   try {
@@ -43,6 +44,22 @@ export async function POST(req: Request) {
     }).catch((err) => {
       console.warn("Lead dispatch skipped:", err);
       return null;
+    });
+
+    await sendLeadNotificationEmail({
+      leadId,
+      customerName,
+      companyName: companyName || undefined,
+      phone,
+      email: email || undefined,
+      city,
+      requestType: requestType || "Price Quote",
+      equipmentModelId: equipmentModelId || undefined,
+      notes: notes || undefined,
+      leadScore: dispatch?.leadScore,
+      matchedDealerId: dispatch?.matchedDealerId,
+    }).catch((err) => {
+      console.warn("Lead email notification skipped:", err);
     });
 
     return NextResponse.json({
