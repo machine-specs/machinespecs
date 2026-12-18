@@ -43,6 +43,13 @@ export interface ModelRecord {
     oemPartNumber: string;
     aftermarketEquivalents: string;
   }>;
+  images?: Array<{
+    id: string;
+    imageUrl: string;
+    caption: string | null;
+    sourceUrl: string | null;
+    sortOrder: number;
+  }>;
 }
 
 function mapModelRow(row: any): ModelRecord {
@@ -163,6 +170,45 @@ export async function getModelBySlug(slug: string): Promise<ModelRecord | null> 
   `;
   const { results: consumables } = await d1.prepare(conQuery).bind(model.id).all<any>();
   model.consumables = consumables || [];
+
+  // Fetch multi-image OEM gallery (gracefully falls back to primary image_url if table not yet applied)
+  const gallery: NonNullable<ModelRecord["images"]> = [];
+  const seenUrls = new Set<string>();
+  try {
+    const imgQuery = `
+      SELECT id, image_url as imageUrl, caption, source_url as sourceUrl, sort_order as sortOrder
+      FROM equipment_images
+      WHERE equipment_model_id = ?
+      ORDER BY sort_order ASC, created_at ASC
+    `;
+    const { results: imageRows } = await d1.prepare(imgQuery).bind(model.id).all<any>();
+    for (const r of imageRows || []) {
+      const normalized = r.imageUrl ? getR2AssetUrl(r.imageUrl) : "";
+      if (normalized && !seenUrls.has(normalized)) {
+        seenUrls.add(normalized);
+        gallery.push({
+          id: r.id,
+          imageUrl: normalized,
+          caption: r.caption || null,
+          sourceUrl: r.sourceUrl || null,
+          sortOrder: Number(r.sortOrder || 0),
+        });
+      }
+    }
+  } catch {
+    // Table may not exist before 0012 migration is applied
+  }
+
+  if (model.imageUrl && !seenUrls.has(model.imageUrl)) {
+    gallery.unshift({
+      id: `primary_${model.id}`,
+      imageUrl: model.imageUrl,
+      caption: "Primary OEM Image",
+      sourceUrl: null,
+      sortOrder: 0,
+    });
+  }
+  model.images = gallery;
 
   return model;
 }

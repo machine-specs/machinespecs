@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/common/Badge";
 import { DieselCostCalculator } from "@/components/generators/DieselCostCalculator";
 import { ModelActionButtons, CheckStockButton } from "@/components/model/ModelActionButtons";
+import { ProductImageGallery } from "@/components/model/ProductImageGallery";
 import {
   SparesMonetizationBar,
   PartnerProcurementStrip,
@@ -47,24 +48,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const specs = JSON.parse(model.specsJson || "{}") as DieselGeneratorSpecs;
-  const fuel75 = specs.fuelConsumption75Lph ? ` (${specs.fuelConsumption75Lph} L/h @ 75% load)` : "";
+  const isDg = model.category.slug === "diesel-generators";
+  const fuel75 = isDg && specs.fuelConsumption75Lph ? ` (${specs.fuelConsumption75Lph} L/h @ 75% load)` : "";
 
   return {
-    title: `${model.brand.name} ${model.modelCode} (${model.primaryRatingValue} ${model.primaryRatingUnit}) Specs & Fuel Consumption | MachineSpecs.in`,
-    description: `Technical datasheet for ${model.brand.name} ${model.modelCode} ${model.primaryRatingValue} ${model.primaryRatingUnit} ${model.complianceStandard} industrial generator. Engine specs, fuel rates${fuel75}, dimensions, and Fleetguard/OEM spare parts cross-references.`,
+    title: `${model.brand.name} ${model.modelCode} (${model.primaryRatingValue} ${model.primaryRatingUnit}) Specs & Datasheet | MachineSpecs.in`,
+    description: isDg
+      ? `Technical datasheet for ${model.brand.name} ${model.modelCode} ${model.primaryRatingValue} ${model.primaryRatingUnit} ${model.complianceStandard} industrial generator. Engine specs, fuel rates${fuel75}, dimensions, and Fleetguard/OEM spare parts cross-references.`
+      : `Technical datasheet for ${model.brand.name} ${model.modelCode} (${model.primaryRatingValue} ${model.primaryRatingUnit}, ${model.complianceStandard}) ${model.category.name.toLowerCase()}. Verified specs, footprint ${model.lengthMm}x${model.widthMm}x${model.heightMm} mm, dry weight ${model.dryWeightKg} kg, and OEM spares.`,
     alternates: {
       canonical: `${SITE_URL}/${params.categorySlug}/${params.brandSlug}/${params.modelSlug}`,
     },
     openGraph: {
       title: `${model.brand.name} ${model.modelCode} Specs - ${model.primaryRatingValue} ${model.primaryRatingUnit}`,
-      description: `${model.seriesName} • ${model.complianceStandard} • Fuel: ${specs.fuelConsumption75Lph || "N/A"} LPH • Dry Weight: ${model.dryWeightKg} kg`,
+      description: `${model.seriesName} • ${model.complianceStandard} • ${model.primaryRatingValue} ${model.primaryRatingUnit} • Dry Weight: ${model.dryWeightKg} kg`,
       url: `${SITE_URL}/${params.categorySlug}/${params.brandSlug}/${params.modelSlug}`,
       images: [
         {
           url: model.imageUrl || `${SITE_URL}/icon.svg`,
           width: 800,
           height: 600,
-          alt: `${model.brand.name} ${model.modelCode} Industrial Generator`,
+          alt: `${model.brand.name} ${model.modelCode} ${model.category.name}`,
         },
       ],
     },
@@ -92,28 +96,58 @@ export default async function ModelDetailPage({ params }: Props) {
     { name: model.modelCode, url: `/${model.category.slug}/${model.brand.slug}/${model.slug}` },
   ];
 
-  const modelFaqs = [
-    {
-      question: `What is the fuel consumption of ${model.brand.name} ${model.modelCode} at 75% load?`,
-      answer: parsedSpecs.fuelConsumption75Lph
-        ? `The ${model.brand.name} ${model.modelCode} consumes ${parsedSpecs.fuelConsumption75Lph} liters of high-speed diesel per hour at 75% prime electrical load (${parsedSpecs.primeRatingKw || (model.primaryRatingValue * 0.8).toFixed(1)} kW). At 100% prime load, consumption is ${parsedSpecs.fuelConsumption100Lph ? `${parsedSpecs.fuelConsumption100Lph} L/hr` : "proportionally higher"}.`
-        : `Specific fuel consumption for the ${model.primaryRatingValue} ${model.primaryRatingUnit} class typically averages 0.17 to 0.19 L/kVA-hr under nominal prime operational loading.`,
-    },
-    {
-      question: `Is ${model.brand.name} ${model.modelCode} certified for CPCB IV+ emission norms in India?`,
-      answer: model.complianceStandard === "CPCB IV+"
-        ? `Yes. The ${model.brand.name} ${model.modelCode} is fully compliant with CPCB IV+ emission standards (mandated by the Ministry of Environment, Forest and Climate Change). It features advanced CRDi electronic common rail injection and exhaust aftertreatment, legally approved for installation across India including NCR CAQM zones.`
-        : `This model is certified under ${model.complianceStandard} norms. Verify local state pollution control board (SPCB) guidelines for current installation permits in non-attainment cities.`,
-    },
-    {
-      question: `What are the canopy dimensions and dry weight of ${model.modelCode}?`,
-      answer: `The acoustic soundproof enclosure measures ${model.lengthMm} mm in Length, ${model.widthMm} mm in Width, and ${model.heightMm} mm in Height, with a total dry operational weight of ${model.dryWeightKg} kg. A perimeter clearance of 1.5 to 2.0 meters is required for radiator ventilation and routine service door access.`,
-    },
-    {
-      question: `What engine oil grade and service intervals are recommended for ${model.modelCode}?`,
-      answer: `OEM specifications recommend ${parsedSpecs.lubeOilGrade || "15W-40 CI-4+ / CK-4 high-performance diesel lube oil"} with an oil sump capacity of ${parsedSpecs.lubeOilCapacityLiters ? `${parsedSpecs.lubeOilCapacityLiters} Liters` : "standard capacity"}. The standard lube oil and filter service interval is ${parsedSpecs.oilChangeIntervalHours || 500} operating hours or 12 months, whichever occurs first.`,
-    },
-  ];
+  const isDg = model.category.slug === "diesel-generators";
+  const schemaFields = (specSchema.groups || []).flatMap((g) => g.fields || []);
+  const firstPopulatedSpec = schemaFields.find(
+    (f) => parsedSpecs[f.key] !== undefined && parsedSpecs[f.key] !== null && parsedSpecs[f.key] !== ""
+  );
+  const secondPopulatedSpec = schemaFields.find(
+    (f) =>
+      f.key !== firstPopulatedSpec?.key &&
+      parsedSpecs[f.key] !== undefined &&
+      parsedSpecs[f.key] !== null &&
+      parsedSpecs[f.key] !== ""
+  );
+
+  const modelFaqs = isDg
+    ? [
+        {
+          question: `What is the fuel consumption of ${model.brand.name} ${model.modelCode} at 75% load?`,
+          answer: parsedSpecs.fuelConsumption75Lph
+            ? `The ${model.brand.name} ${model.modelCode} consumes ${parsedSpecs.fuelConsumption75Lph} liters of high-speed diesel per hour at 75% prime electrical load (${parsedSpecs.primeRatingKw || (model.primaryRatingValue * 0.8).toFixed(1)} kW). At 100% prime load, consumption is ${parsedSpecs.fuelConsumption100Lph ? `${parsedSpecs.fuelConsumption100Lph} L/hr` : "proportionally higher"}.`
+            : `Specific fuel consumption for the ${model.primaryRatingValue} ${model.primaryRatingUnit} class typically averages 0.17 to 0.19 L/kVA-hr under nominal prime operational loading.`,
+        },
+        {
+          question: `Is ${model.brand.name} ${model.modelCode} certified for CPCB IV+ emission norms in India?`,
+          answer: model.complianceStandard === "CPCB IV+"
+            ? `Yes. The ${model.brand.name} ${model.modelCode} is fully compliant with CPCB IV+ emission standards (mandated by the Ministry of Environment, Forest and Climate Change). It features advanced CRDi electronic common rail injection and exhaust aftertreatment, legally approved for installation across India including NCR CAQM zones.`
+            : `This model is certified under ${model.complianceStandard} norms. Verify local state pollution control board (SPCB) guidelines for current installation permits in non-attainment cities.`,
+        },
+        {
+          question: `What are the canopy dimensions and dry weight of ${model.modelCode}?`,
+          answer: `The acoustic soundproof enclosure measures ${model.lengthMm} mm in Length, ${model.widthMm} mm in Width, and ${model.heightMm} mm in Height, with a total dry operational weight of ${model.dryWeightKg} kg. A perimeter clearance of 1.5 to 2.0 meters is required for radiator ventilation and routine service door access.`,
+        },
+        {
+          question: `What engine oil grade and service intervals are recommended for ${model.modelCode}?`,
+          answer: `OEM specifications recommend ${parsedSpecs.lubeOilGrade || "15W-40 CI-4+ / CK-4 high-performance diesel lube oil"} with an oil sump capacity of ${parsedSpecs.lubeOilCapacityLiters ? `${parsedSpecs.lubeOilCapacityLiters} Liters` : "standard capacity"}. The standard lube oil and filter service interval is ${parsedSpecs.oilChangeIntervalHours || 500} operating hours or 12 months, whichever occurs first.`,
+        },
+      ]
+    : [
+        {
+          question: `What is the rated capacity and compliance standard of ${model.brand.name} ${model.modelCode}?`,
+          answer: `The ${model.brand.name} ${model.modelCode} (${model.seriesName}) is rated at ${model.primaryRatingValue} ${model.primaryRatingUnit} (${model.phaseOrPowerType}) and conforms to ${model.complianceStandard} standards.`,
+        },
+        {
+          question: `What are the physical dimensions and weight of ${model.modelCode}?`,
+          answer: `The unit measures ${model.lengthMm} mm (L) × ${model.widthMm} mm (W) × ${model.heightMm} mm (H) with a dry operational weight of ${model.dryWeightKg} kg and acoustic level of ${model.noiseLevelDba} dB(A).`,
+        },
+        {
+          question: `Where can I find spare parts and consumables for ${model.brand.name} ${model.modelCode}?`,
+          answer: model.consumables && model.consumables.length > 0
+            ? `Verified OEM part numbers and aftermarket equivalents (${model.consumables.slice(0, 3).map((c) => `${c.partType}: ${c.oemPartNumber}`).join("; ")}) are listed in the Consumables & Cross-References table below.`
+            : `OEM spare parts and service kits can be requested directly through the quote form or downloaded from the technical datasheet PDF.`,
+        },
+      ];
 
   const productJsonLd = generateProductJsonLd({
     modelCode: model.modelCode,
@@ -223,12 +257,16 @@ export default async function ModelDetailPage({ params }: Props) {
 
           <div className="shrink-0 flex flex-col items-start lg:items-end gap-3.5">
             <div className="bg-neutral-900 text-white p-4 border border-neutral-900 text-left lg:text-right min-w-[210px]">
-              <div className="text-xs text-neutral-400 font-mono uppercase">Prime Capacity</div>
+              <div className="text-xs text-neutral-400 font-mono uppercase">{isDg ? "Prime Capacity" : "Rated Capacity"}</div>
               <div className="text-3xl font-black font-mono text-white mt-0.5">
                 {model.primaryRatingValue} {model.primaryRatingUnit}
               </div>
               <div className="text-xs text-neutral-300 font-mono mt-0.5">
-                {parsedSpecs.primeRatingKw || 0} kW • {parsedSpecs.voltage || "415 V"}
+                {parsedSpecs.primeRatingKw
+                  ? `${parsedSpecs.primeRatingKw} kW • ${parsedSpecs.voltage || "415 V"}`
+                  : parsedSpecs.motorPowerKw
+                  ? `${parsedSpecs.motorPowerKw} kW • ${model.phaseOrPowerType}`
+                  : `${model.phaseOrPowerType} • ${model.complianceStandard}`}
               </div>
             </div>
 
@@ -269,36 +307,48 @@ export default async function ModelDetailPage({ params }: Props) {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 font-mono text-xs">
             <div className="bg-white border border-neutral-200 p-2.5">
-              <span className="text-neutral-500 uppercase block text-[10px]">{parsedSpecs.processingCapacityKgHr ? "Motor Power" : "Prime Power"}</span>
+              <span className="text-neutral-500 uppercase block text-[10px]">{parsedSpecs.processingCapacityKgHr ? "Motor Power" : isDg ? "Prime Power" : "Rated Output"}</span>
               <strong className="text-sm font-bold text-neutral-900">
                 {model.primaryRatingValue} {model.primaryRatingUnit}
               </strong>
               <span className="block text-neutral-600 text-[11px]">
-                {parsedSpecs.motorPowerKw ? `${parsedSpecs.motorPowerKw} kW` : parsedSpecs.primeRatingKw ? `${parsedSpecs.primeRatingKw} kW` : "Standard"}
+                {parsedSpecs.motorPowerKw ? `${parsedSpecs.motorPowerKw} kW` : parsedSpecs.primeRatingKw ? `${parsedSpecs.primeRatingKw} kW` : model.phaseOrPowerType}
               </span>
             </div>
 
             <div className="bg-white border border-neutral-200 p-2.5">
               <span className="text-neutral-500 uppercase block text-[10px]">
-                {parsedSpecs.processingCapacityKgHr ? "Throughput" : "Fuel (75% Load)"}
+                {parsedSpecs.processingCapacityKgHr ? "Throughput" : isDg ? "Fuel (75% Load)" : (firstPopulatedSpec?.label || "Primary Spec")}
               </span>
               <strong className="text-sm font-bold text-neutral-900">
-                {parsedSpecs.processingCapacityKgHr ? `${parsedSpecs.processingCapacityKgHr} kg/h` : parsedSpecs.fuelConsumption75Lph ? `${parsedSpecs.fuelConsumption75Lph} L/h` : "N/A"}
+                {parsedSpecs.processingCapacityKgHr
+                  ? `${parsedSpecs.processingCapacityKgHr} kg/h`
+                  : isDg
+                  ? (parsedSpecs.fuelConsumption75Lph ? `${parsedSpecs.fuelConsumption75Lph} L/h` : "N/A")
+                  : firstPopulatedSpec
+                  ? `${parsedSpecs[firstPopulatedSpec.key]}${firstPopulatedSpec.unit ? ` ${firstPopulatedSpec.unit}` : ""}`
+                  : model.phaseOrPowerType}
               </strong>
               <span className="block text-neutral-600 text-[11px]">
-                {parsedSpecs.processingCapacityKgHr ? (parsedSpecs.batchCapacityKg ? `Batch: ${parsedSpecs.batchCapacityKg} kg` : "Continuous") : parsedSpecs.fuelConsumption100Lph ? `@ 100%: ${parsedSpecs.fuelConsumption100Lph} L/h` : "Diesel"}
+                {parsedSpecs.processingCapacityKgHr
+                  ? (parsedSpecs.batchCapacityKg ? `Batch: ${parsedSpecs.batchCapacityKg} kg` : "Continuous")
+                  : isDg
+                  ? (parsedSpecs.fuelConsumption100Lph ? `@ 100%: ${parsedSpecs.fuelConsumption100Lph} L/h` : "Diesel")
+                  : secondPopulatedSpec
+                  ? `${secondPopulatedSpec.label}: ${parsedSpecs[secondPopulatedSpec.key]}${secondPopulatedSpec.unit ? ` ${secondPopulatedSpec.unit}` : ""}`
+                  : "Verified Spec"}
               </span>
             </div>
 
             <div className="bg-white border border-neutral-200 p-2.5">
               <span className="text-neutral-500 uppercase block text-[10px]">
-                {parsedSpecs.processingCapacityKgHr ? "Metallurgy" : "Emission Norm"}
+                {parsedSpecs.processingCapacityKgHr ? "Metallurgy" : isDg ? "Emission Norm" : "Standard"}
               </span>
               <strong className="text-sm font-bold text-neutral-900">
                 {parsedSpecs.processingCapacityKgHr ? String(parsedSpecs.contactMaterialGrade || "SS 304").split(" ")[0] : model.complianceStandard}
               </strong>
               <span className="block text-neutral-600 text-[11px]">
-                {parsedSpecs.processingCapacityKgHr ? "FSSAI Sanitary" : "CPCB Approved"}
+                {parsedSpecs.processingCapacityKgHr ? "FSSAI Sanitary" : isDg ? "CPCB Approved" : "Verified"}
               </span>
             </div>
 
@@ -307,7 +357,7 @@ export default async function ModelDetailPage({ params }: Props) {
               <strong className="text-sm font-bold text-neutral-900">
                 {model.noiseLevelDba} dB(A)
               </strong>
-              <span className="block text-neutral-600 text-[11px]">@ 1m ISO 8528</span>
+              <span className="block text-neutral-600 text-[11px]">{isDg ? "@ 1m ISO 8528" : "@ 1m Rated"}</span>
             </div>
 
             <div className="bg-white border border-neutral-200 p-2.5">
@@ -328,16 +378,18 @@ export default async function ModelDetailPage({ params }: Props) {
           </div>
         </section>
 
-        {/* Visual Equipment Drawing & Dimension Strip */}
+        {/* Visual Equipment Gallery & Dimension Strip */}
         <div className="border border-neutral-300 bg-neutral-950 overflow-hidden">
-          <div className="w-full h-64 sm:h-80 flex items-center justify-center p-4">
-            <img
-              src={model.imageUrl || `/uploads/generators/${model.brand.slug}/${model.slug}.png`}
-              alt={`${model.brand.name} ${model.modelCode} Acoustic Enclosure`}
-              className="max-h-full max-w-full object-contain"
-              loading="eager"
-            />
-          </div>
+          <ProductImageGallery
+            images={
+              model.images && model.images.length > 0
+                ? model.images.map((i) => ({ imageUrl: i.imageUrl, caption: i.caption }))
+                : model.imageUrl
+                ? [{ imageUrl: model.imageUrl, caption: `${model.brand.name} ${model.modelCode}` }]
+                : []
+            }
+            alt={`${model.brand.name} ${model.modelCode} ${model.category.name}`}
+          />
           <div className="bg-neutral-900 border-t border-neutral-800 px-4 py-2.5 flex items-center justify-between text-sm text-neutral-300 flex-wrap gap-2 font-mono">
             <div>
               <span className="text-neutral-500">ENCLOSURE DIMENSIONS (LÃ—WÃ—H):</span>{" "}

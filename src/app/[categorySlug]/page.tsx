@@ -28,6 +28,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
+  const isDg = category.slug === "diesel-generators";
   const isCompressor = category.slug === "industrial-air-compressors";
   const isTractor = category.slug === "agricultural-machinery";
   const isSolar = category.slug === "solar-inverters";
@@ -41,6 +42,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? "Agricultural Machinery & Tractor Specifications (India) | MachineSpecs.in"
     : isCompressor
     ? "Industrial Air Compressors Technical Matrix & Specs | MachineSpecs.in"
+    : isDg
+    ? "Diesel Generators Specifications & Technical Matrix | MachineSpecs.in"
     : `${category.name} Specifications & Technical Matrix | MachineSpecs.in`;
 
   const description = isFood
@@ -51,7 +54,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? "Complete technical specification directory for tractors and agricultural machinery in India. Compare horsepower, PTO power, hydraulic lift capacity, and OEM spare filter cross-references."
     : isCompressor
     ? "Complete technical specification directory for industrial air compressors in India. Free air delivery (CFM), working pressure (bar), motor ratings, and spare filters."
-    : `Complete technical specification directory for ${category.name} in India. Compare verified models with CPCB IV+ compliance, fuel consumption curves, canopy dimensions, and OEM filter cross-references.`;
+    : isDg
+    ? `Complete technical specification directory for ${category.name} in India. Compare verified models with CPCB IV+ compliance, fuel consumption curves, canopy dimensions, and OEM filter cross-references.`
+    : `${category.description} Compare verified ${category.name.toLowerCase()} models in India with technical specs, physical dimensions, PDF datasheets, and OEM spare parts cross-references.`;
 
   return {
     title,
@@ -140,10 +145,14 @@ export default async function CategoryPage({ params }: Props) {
     new Set(models.map((m) => m.complianceStandard))
   );
 
+  const isDg = category.slug === "diesel-generators";
   const isCompressor = category.slug === "industrial-air-compressors";
   const isTractor = category.slug === "agricultural-machinery";
   const isSolar = category.slug === "solar-inverters";
   const isFood = category.slug === "commercial-food-processing";
+
+  const brandNamesList = brands.slice(0, 6).map((b) => b.name).join(", ");
+  const standardsList = standards.slice(0, 4).join(", ");
 
   const categoryFaqs = isFood
     ? [
@@ -217,7 +226,8 @@ export default async function CategoryPage({ params }: Props) {
           answer: `Major OEM manufacturers include ELGi Equipments (EG & EN series), Atlas Copco India (G & GA VSD+ series), Ingersoll Rand India, Kaeser Compressors India, and Chicago Pneumatic India.`,
         },
       ]
-    : [
+    : isDg
+    ? [
         {
           question: `What are the CPCB IV+ emission norms for diesel generators in India?`,
           answer: `CPCB IV+ (effective from July 2023 and July 2024 across power brackets) mandates approximately 90% reduction in Particulate Matter (PM) and significant cuts in Nitrogen Oxides (NOx) compared to older CPCB II gensets. CPCB IV+ generators utilize common-rail CRDi electronic fuel systems and advanced aftertreatment devices like DOC, DPF, or SCR.`,
@@ -233,6 +243,20 @@ export default async function CategoryPage({ params }: Props) {
         {
           question: `What acoustic noise level is legally permitted for DG sets in India?`,
           answer: `Under Central Pollution Control Board (CPCB) sound attenuation regulations, silent acoustic canopies must ensure the sound pressure level does not exceed 75 dB(A) measured at a distance of 1 meter in free-field conditions.`,
+        },
+      ]
+    : [
+        {
+          question: `What technical standards apply to ${category.name} in India?`,
+          answer: `Indexed ${category.name.toLowerCase()} models on MachineSpecs.in conform to recognized Indian and international standards${standardsList ? ` including ${standardsList}` : ""}. Always verify site-specific electrical, safety, and environmental compliance with the OEM datasheet before commissioning.`,
+        },
+        {
+          question: `Which OEM manufacturers offer ${category.name} in India?`,
+          answer: `${brandNamesList ? `Verified OEMs indexed in this category include ${brandNamesList}. ` : ""}Every model page provides standardized ratings, physical footprints, downloadable PDF datasheets, and OEM/aftermarket spares cross-references.`,
+        },
+        {
+          question: `How can I compare ${category.name} models and request B2B quotes?`,
+          answer: `Use the side-by-side comparison selector on any row or card to evaluate ratings, dimensions, and dry weights, or click Request Quote to route your project specifications to authorized Indian dealers.`,
         },
       ];
 

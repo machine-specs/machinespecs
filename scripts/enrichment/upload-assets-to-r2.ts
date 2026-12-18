@@ -3,7 +3,7 @@ import path from "node:path";
 
 const BUCKET_NAME = "machinespecs-r2";
 const UPLOADS_ROOT = path.resolve(process.cwd(), "public/uploads");
-const SUBDIRS = ["generators", "brochures"] as const;
+const SUBDIRS = ["generators", "brochures", "equipment"] as const;
 
 const MIME_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
@@ -93,12 +93,77 @@ async function uploadOne(
   return { ok: false, error: "Unexpected upload failure" };
 }
 
+export async function uploadKeysToR2(
+  keys: string[],
+  options: { concurrency?: number; dryRun?: boolean } = {}
+): Promise<{ uploaded: number; failed: Array<{ key: string; error: string }> }> {
+  const assets: AssetEntry[] = [];
+  for (const rawKey of keys) {
+    const cleanKey = rawKey.replace(/^\/+/, "").replace(/^uploads\//, "");
+    const filePath = path.join(UPLOADS_ROOT, cleanKey);
+    if (!existsSync(filePath)) {
+      console.warn(`[R2 Upload] Missing local asset: ${filePath}`);
+      continue;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = MIME_TYPES[ext];
+    if (!contentType) continue;
+    assets.push({
+      key: cleanKey,
+      filePath,
+      contentType,
+      size: statSync(filePath).size,
+    });
+  }
+
+  if (options.dryRun || assets.length === 0) {
+    return { uploaded: 0, failed: [] };
+  }
+
+  const wranglerCmd = resolveWranglerCmd();
+  const concurrency = Math.max(1, options.concurrency ?? 6);
+  let nextIdx = 0;
+  let uploaded = 0;
+  const failed: Array<{ key: string; error: string }> = [];
+
+  async function worker() {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= assets.length) return;
+      const asset = assets[idx];
+      const res = await uploadOne(wranglerCmd, asset);
+      if (res.ok) {
+        uploaded++;
+      } else {
+        failed.push({ key: asset.key, error: res.error || "Unknown error" });
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  return { uploaded, failed };
+}
+
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
   const limitArg = process.argv.find((a) => a.startsWith("--limit="));
+  const filesArg = process.argv.find((a) => a.startsWith("--files="));
   const concurrencyArg = process.argv.find((a) => a.startsWith("--concurrency="));
   const limit = limitArg ? Number(limitArg.split("=")[1]) : Infinity;
   const concurrency = concurrencyArg ? Math.max(1, Number(concurrencyArg.split("=")[1])) : 10;
+
+  if (filesArg) {
+    const keys = filesArg
+      .slice("--files=".length)
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    console.log(`Uploading ${keys.length} targeted files -> r2://${BUCKET_NAME}`);
+    const res = await uploadKeysToR2(keys, { concurrency, dryRun });
+    console.log(`Summary: uploaded=${res.uploaded}/${keys.length}, failed=${res.failed.length}`);
+    if (res.failed.length > 0) process.exit(1);
+    return;
+  }
 
   const assets: AssetEntry[] = [];
   for (const sub of SUBDIRS) {
@@ -151,7 +216,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}

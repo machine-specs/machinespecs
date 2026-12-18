@@ -22,7 +22,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Initialize local D1 SQLite & run weekly orchestrator
+      - name: Initialize local D1 SQLite & run closed-loop weekly orchestrator
         env:
           SITE_URL: https://machinespecs.in
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
@@ -34,8 +34,10 @@ jobs:
           bun run d1:init
           bun scripts/agents/autonomous-runner.ts --mode=weekly
 
-      - name: TypeScript check
-        run: bunx tsc --noEmit
+      - name: TypeScript & sitemap validation
+        run: |
+          bunx tsc --noEmit
+          bun scripts/test-sitemap-data.ts
 
       - name: Build OpenNext Cloudflare bundle
         run: bun run build:cf
@@ -51,3 +53,18 @@ jobs:
           fi
           bunx wrangler d1 migrations apply machinespecs-d1 --remote
           bunx opennextjs-cloudflare deploy
+
+      - name: Verify live brochures on R2
+        run: bun scripts/verify-live.ts
+
+      - name: Commit & push autonomous migrations and assets
+        run: |
+          git config user.name "machinespecs-bot"
+          git config user.email "machinespecs.in@gmail.com"
+          git add migrations public/uploads
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(autonomous): weekly catalog expansion & OEM assets [skip ci]"
+            git push
+          else
+            echo "No new migrations or assets to commit."
+          fi

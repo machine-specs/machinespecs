@@ -1,6 +1,7 @@
-import { Database } from "bun:sqlite";
 import fs from "node:fs";
 import path from "node:path";
+import { createRunnerD1Client } from "./d1-client";
+import { runAutonomousExecutor } from "./autonomous-executor";
 
 type RunnerMode = "daily" | "weekly";
 
@@ -16,13 +17,12 @@ interface TaskRow {
 
 const mode: RunnerMode = process.argv.includes("--mode=weekly") ? "weekly" : "daily";
 const dryRun = process.argv.includes("--dry-run");
+const localOnly = process.argv.includes("--local-only");
+const executeRepairsInDaily = process.argv.includes("--execute");
 
 const SITE_URL = process.env.SITE_URL || "https://machinespecs.in";
 const CRON_SECRET = process.env.CRON_SECRET || "";
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
-const CF_ACCOUNT_ID = process.env.CLOUDFLARE_ACCOUNT_ID || "";
-const CF_API_TOKEN = process.env.CLOUDFLARE_API_TOKEN || "";
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
 
 async function triggerLiveDailyAudit() {
   if (!CRON_SECRET && !ADMIN_PASSWORD) {
@@ -41,119 +41,52 @@ async function triggerLiveDailyAudit() {
   }
 }
 
-async function askFreeLlm(prompt: string): Promise<string | null> {
-  // 1. Prefer Google Gemini free-tier API if key is configured
-  if (GEMINI_API_KEY) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${GEMINI_API_KEY}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.2, maxOutputTokens: 1200 },
-        }),
-      }
-    );
-    if (res.ok) {
-      const json = (await res.json()) as any;
-      return json?.candidates?.[0]?.content?.parts?.[0]?.text || null;
-    }
-  }
-
-  // 2. Fallback to Cloudflare Workers AI (10,000 Neurons/day free tier)
-  if (CF_ACCOUNT_ID && CF_API_TOKEN) {
-    const res = await fetch(
-      `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/zai-org/glm-4.7-flash`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${CF_API_TOKEN}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          messages: [
-            {
-              role: "system",
-              content:
-                "You are the MachineSpecs.in Technical Catalog & Monetization Strategist. Output concise JSON only.",
-            },
-            { role: "user", content: prompt },
-          ],
-        }),
-      }
-    );
-    if (res.ok) {
-      const json = (await res.json()) as any;
-      return json?.result?.response || null;
-    }
-  }
-
-  return null;
-}
-
-function getLocalSnapshot() {
-  const dbPath = path.resolve(process.cwd(), "data", "machinespecs-d1.sqlite");
-  if (!fs.existsSync(dbPath)) {
-    return {
-      dbPresent: false,
-      pendingTasks: [] as TaskRow[],
-      zeroResultQueries: [] as Array<{ normalized_query: string; searches: number }>,
-      revenueInr: 0,
-      upgradeThresholdInr: 1700,
-    };
-  }
-
-  const db = new Database(dbPath, { readonly: true });
+async function getSnapshot() {
+  const d1 = createRunnerD1Client({ localOnly });
   try {
-    const hasAgentTasks = db
-      .query("SELECT name FROM sqlite_master WHERE type='table' AND name='agent_tasks'")
-      .get();
-    if (!hasAgentTasks) {
-      return {
-        dbPresent: true,
-        pendingTasks: [] as TaskRow[],
-        zeroResultQueries: [] as Array<{ normalized_query: string; searches: number }>,
-        revenueInr: 0,
-        upgradeThresholdInr: 1700,
-      };
-    }
+    const [pendingTasks, zeroResultQueries, revRow, policyRow] = await Promise.all([
+      d1
+        .queryAll<TaskRow>(
+          `SELECT id, task_type, target_slug, priority, status, assigned_agent, payload_json
+           FROM agent_tasks WHERE status = 'pending' ORDER BY priority DESC LIMIT 20`
+        )
+        .catch(() => [] as TaskRow[]),
+      d1
+        .queryAll<{ normalized_query: string; searches: number }>(
+          `SELECT normalized_query, COUNT(*) as searches
+           FROM search_logs WHERE result_count = 0
+           GROUP BY normalized_query ORDER BY searches DESC LIMIT 10`
+        )
+        .catch(() => []),
+      d1
+        .queryFirst<{ total: number }>(
+          `SELECT COALESCE(SUM(amount_inr), 0) as total FROM agent_budget_ledger WHERE entry_type = 'revenue_credit'`
+        )
+        .catch(() => null),
+      d1
+        .queryFirst<{ value_json: string }>(
+          `SELECT value_json FROM system_state WHERE key = 'budget_policy'`
+        )
+        .catch(() => null),
+    ]);
 
-    const pendingTasks = db
-      .query(
-        `SELECT id, task_type, target_slug, priority, status, assigned_agent, payload_json
-         FROM agent_tasks WHERE status = 'pending' ORDER BY priority DESC LIMIT 20`
-      )
-      .all() as TaskRow[];
-
-    const zeroResultQueries = db
-      .query(
-        `SELECT normalized_query, COUNT(*) as searches
-         FROM search_logs WHERE result_count = 0
-         GROUP BY normalized_query ORDER BY searches DESC LIMIT 10`
-      )
-      .all() as Array<{ normalized_query: string; searches: number }>;
-
-    const revRow = db
-      .query(
-        `SELECT COALESCE(SUM(amount_inr), 0) as total FROM agent_budget_ledger WHERE entry_type = 'revenue_credit'`
-      )
-      .get() as { total: number };
-
-    const policyRow = db
-      .query(`SELECT value_json FROM system_state WHERE key = 'budget_policy'`)
-      .get() as { value_json: string } | null;
     const policy = policyRow?.value_json ? JSON.parse(policyRow.value_json) : {};
-
     return {
-      dbPresent: true,
+      source: d1.isRemote ? "remote-d1" : "local-sqlite",
       pendingTasks,
       zeroResultQueries,
       revenueInr: Number(revRow?.total || 0),
       upgradeThresholdInr: Number(policy.upgradeThresholdInr || 1700),
     };
-  } finally {
-    db.close();
+  } catch (err) {
+    return {
+      source: "unavailable",
+      error: err instanceof Error ? err.message : String(err),
+      pendingTasks: [] as TaskRow[],
+      zeroResultQueries: [] as Array<{ normalized_query: string; searches: number }>,
+      revenueInr: 0,
+      upgradeThresholdInr: 1700,
+    };
   }
 }
 
@@ -163,15 +96,16 @@ async function main() {
   lines.push(`- Timestamp: ${new Date().toISOString()}`);
   lines.push(`- Dry Run: ${dryRun}`);
 
-  if (!dryRun) {
+  if (!dryRun && !localOnly) {
     const liveAudit = await triggerLiveDailyAudit().catch((err) => ({
       error: err instanceof Error ? err.message : String(err),
     }));
     lines.push(`- Live Edge Audit: \`${JSON.stringify(liveAudit)}\``);
   }
 
-  const snapshot = getLocalSnapshot();
-  lines.push(`- Local Pending Tasks: ${snapshot.pendingTasks.length}`);
+  const snapshot = await getSnapshot();
+  lines.push(`- Database Source: ${snapshot.source}`);
+  lines.push(`- Pending Tasks: ${snapshot.pendingTasks.length}`);
   lines.push(`- Zero-Result Demand Signals: ${snapshot.zeroResultQueries.length}`);
   lines.push(
     `- Settled Revenue: ₹${snapshot.revenueInr} / Upgrade Threshold: ₹${snapshot.upgradeThresholdInr}`
@@ -183,19 +117,36 @@ async function main() {
     );
   }
 
-  if (mode === "weekly" && (snapshot.pendingTasks.length > 0 || snapshot.zeroResultQueries.length > 0)) {
-    const prompt = JSON.stringify({
-      goal: "Prioritize next MachineSpecs.in catalog expansion and monetization actions within Cloudflare Free Tier.",
-      pendingTasks: snapshot.pendingTasks.slice(0, 10),
-      zeroResultQueries: snapshot.zeroResultQueries.slice(0, 10),
-      maxModelsBatch: 15,
-    });
-    const plan = await askFreeLlm(prompt);
-    if (plan) {
-      lines.push("\n## AI Orchestrator Priority Plan\n```json\n" + plan.slice(0, 2000) + "\n```");
-    } else {
-      lines.push("\n- LLM triage skipped (no GEMINI_API_KEY or Cloudflare Workers AI token configured).");
-    }
+  const execSummary = await runAutonomousExecutor({
+    mode,
+    execute: mode === "weekly" || executeRepairsInDaily,
+    dryRun,
+    localOnly,
+  });
+
+  lines.push("\n## Closed-Loop Execution Summary");
+  lines.push(`- LLM Grounded Research Available: ${execSummary.llmAvailable}`);
+  lines.push(`- Repaired OEM Images: ${execSummary.repairedImages}`);
+  lines.push(`- Repaired PDF Brochures: ${execSummary.repairedBrochures}`);
+  lines.push(`- Enriched Consumables: ${execSummary.enrichedConsumables}`);
+  lines.push(
+    `- Created Categories: ${
+      execSummary.createdCategories.length > 0 ? execSummary.createdCategories.join(", ") : "none"
+    }`
+  );
+  lines.push(
+    `- Added Models: ${
+      execSummary.addedModels.length > 0 ? execSummary.addedModels.join(", ") : "none"
+    }`
+  );
+  lines.push(`- Completed Tasks: ${execSummary.processedTaskIds.length}`);
+  lines.push(`- Migration Generated: ${execSummary.migrationFile || "none"}`);
+  lines.push(`- R2 Assets Uploaded: ${execSummary.r2Uploaded} (failed: ${execSummary.r2Failed})`);
+
+  if (execSummary.skippedModels.length > 0) {
+    lines.push(
+      `- Skipped Candidates: \`${JSON.stringify(execSummary.skippedModels.slice(0, 10))}\``
+    );
   }
 
   const report = lines.join("\n");

@@ -71,6 +71,7 @@ export function CategoryCatalogClient({
   const [viewMode, setViewMode] = useState<"table" | "grid">("table");
   const [sortBy, setSortBy] = useState<"rating-asc" | "rating-desc" | "fuel-asc" | "weight-asc">("rating-asc");
 
+  const isDg = category.slug === "diesel-generators";
   const isCompressor = category.slug === "industrial-air-compressors";
   const isTractor = category.slug === "agricultural-machinery";
   const isFood = category.slug === "commercial-food-processing";
@@ -136,7 +137,7 @@ export function CategoryCatalogClient({
           </div>
 
           <div className="flex items-center gap-3 flex-wrap">
-            {!isTractor && !isFood && (
+            {isDg && (
               <Link
                 href="/tools/kva-sizing-calculator"
                 className="btn-mcmaster-secondary"
@@ -294,7 +295,7 @@ export function CategoryCatalogClient({
                 >
                   <option value="rating-asc">Capacity ({primaryUnit}): Low to High</option>
                   <option value="rating-desc">Capacity ({primaryUnit}): High to Low</option>
-                  {!isTractor && <option value="fuel-asc">Fuel Efficiency (L/hr)</option>}
+                  {isDg && <option value="fuel-asc">Fuel Efficiency (L/hr)</option>}
                   <option value="weight-asc">Lowest Weight (kg)</option>
                 </select>
               </div>
@@ -344,10 +345,10 @@ export function CategoryCatalogClient({
                     <th>Model Code & Manufacturer</th>
                     <th>{isTractor ? "Engine Power" : isCompressor ? "Free Air Delivery" : isFood ? "Motor Power" : "Capacity"}</th>
                     <th>{isTractor ? "PTO & Lift" : isCompressor ? "Working Pressure" : isFood ? "Throughput / Batch" : "Compliance"}</th>
-                    <th>{isTractor ? "Transmission" : isCompressor ? "Cooling Method" : isFood ? "Metallurgy" : "Fuel @ 75% Load"}</th>
-                    <th>{isTractor ? "Engine Spec" : isCompressor ? "Motor Power" : isFood ? "Speed & Mesh" : "Engine Model"}</th>
+                    <th>{isTractor ? "Transmission" : isCompressor ? "Cooling Method" : isFood ? "Metallurgy" : isDg ? "Fuel @ 75% Load" : "Dimensions (L×W×H)"}</th>
+                    <th>{isTractor ? "Engine Spec" : isCompressor ? "Motor Power" : isFood ? "Speed & Mesh" : isDg ? "Engine Model" : "Power / Phase"}</th>
                     <th>{isTractor ? "Operating Weight" : "Dry Weight"}</th>
-                    <th>{isTractor ? "Compliance" : isCompressor ? "Compliance" : isFood ? "Standard" : "Noise Level"}</th>
+                    <th>{isTractor ? "Compliance" : isCompressor ? "Compliance" : isFood ? "Standard" : isDg ? "Noise Level" : "Noise / Rating"}</th>
                     <th className="text-right">Actions</th>
                   </tr>
                 </thead>
@@ -380,7 +381,9 @@ export function CategoryCatalogClient({
                               ? (specs.motorPowerHp ? `${specs.motorPowerHp} HP Motor` : "")
                               : isFood
                               ? `${specs.motorPowerKw || 2.2} kW • ${m.phaseOrPowerType}`
-                              : `${specs.primeRatingKw || 0} kW • ${m.phaseOrPowerType}`}
+                              : isDg
+                              ? `${specs.primeRatingKw || 0} kW • ${m.phaseOrPowerType}`
+                              : m.phaseOrPowerType}
                           </span>
                         </td>
                         <td>
@@ -439,13 +442,17 @@ export function CategoryCatalogClient({
                               </span>
                               <span className="text-xs text-neutral-500 block font-mono">{m.phaseOrPowerType}</span>
                             </div>
-                          ) : (
+                          ) : isDg ? (
                             <>
                               {specs.fuelConsumption75Lph ? `${specs.fuelConsumption75Lph} L/h` : "—"}
                               <span className="text-xs text-neutral-500 font-normal block">
                                 100%: {specs.fuelConsumption100Lph || "—"} L/h
                               </span>
                             </>
+                          ) : (
+                            <span className="font-mono text-neutral-900 font-medium text-xs">
+                              {m.lengthMm}×{m.widthMm}×{m.heightMm} mm
+                            </span>
                           )}
                         </td>
                         <td className="text-sm text-neutral-700">
@@ -468,13 +475,15 @@ export function CategoryCatalogClient({
                                 {specs.finenessMesh ? String(specs.finenessMesh).slice(0, 20) : ""}
                               </span>
                             </div>
-                          ) : (
+                          ) : isDg ? (
                             <>
                               <span className="font-mono text-neutral-900 font-medium">{specs.engineModel || "—"}</span>
                               <span className="text-xs text-neutral-500 block font-mono">
                                 {specs.displacementCc ? `${specs.displacementCc} cc` : ""}
                               </span>
                             </>
+                          ) : (
+                            <span className="font-mono text-neutral-900 font-medium">{m.phaseOrPowerType}</span>
                           )}
                         </td>
                         <td className="whitespace-nowrap font-mono text-sm text-neutral-800">
@@ -588,7 +597,7 @@ export function CategoryCatalogClient({
                         </div>
                         <div>
                           <span className="text-neutral-500 text-xs uppercase block font-sans">
-                            {isTractor ? "PTO Power:" : isCompressor ? "Working Pressure:" : isFood ? "Throughput:" : "Fuel (75% Load):"}
+                            {isTractor ? "PTO Power:" : isCompressor ? "Working Pressure:" : isFood ? "Throughput:" : isDg ? "Fuel (75% Load):" : "Standard:"}
                           </span>
                           <span className="font-bold text-neutral-900">
                             {isTractor
@@ -597,7 +606,9 @@ export function CategoryCatalogClient({
                               ? (specs.workingPressureBar ? `${specs.workingPressureBar} bar` : "—")
                               : isFood
                               ? (specs.processingCapacityKgHr ? `${specs.processingCapacityKgHr} kg/hr` : "—")
-                              : (specs.fuelConsumption75Lph ? `${specs.fuelConsumption75Lph} L/hr` : "—")}
+                              : isDg
+                              ? (specs.fuelConsumption75Lph ? `${specs.fuelConsumption75Lph} L/hr` : "—")
+                              : m.complianceStandard}
                           </span>
                         </div>
                         <div>
